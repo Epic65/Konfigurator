@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preisdatei Generator – JUMO TYA HL</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --blue-dark:  #1F4E79;
+      --blue-mid:   #2E75B6;
+      --blue-light: #D6E4F0;
+      --blue-pale:  #EBF3FB;
+      --green-bg:   #E2EFDA;
+      --green-bdr:  #C6E0B4;
+      --orange-bg:  #FCE4D6;
+      --orange-bdr: #F4B183;
+      --grey-dark:  #595959;
+      --grey-mid:   #BFBFBF;
+      --grey-light: #F2F2F2;
+      --red:        #C00000;
+      --white:      #FFFFFF;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; font-size: 13px; background: #eef2f7; color: #2d2d2d; min-height: 100vh; }
+
+    header {
+      background: var(--blue-dark); color: white;
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1  { font-size: 17px; font-weight: bold; }
+    header .sub { font-size: 11px; opacity: 0.75; margin-top: 2px; }
+
+    main { max-width: 900px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+
+    .card { background: white; border-radius: 5px; box-shadow: 0 1px 5px rgba(0,0,0,.10); overflow: hidden; }
+    .card-hdr { background: var(--blue-mid); color: white; padding: 9px 14px; font-weight: bold; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-body { padding: 16px; }
+
+    .row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .row:last-child { margin-bottom: 0; }
+    .lbl { width: 160px; flex-shrink: 0; font-size: 12px; color: var(--grey-dark); }
+
+    select, input[type="text"], input[type="number"] {
+      flex: 1; padding: 5px 8px;
+      border: 1px solid var(--grey-mid); border-radius: 3px;
+      font-size: 12px; font-family: Arial, sans-serif; background: white;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--blue-mid); box-shadow: 0 0 0 2px rgba(46,117,182,.2); }
+
+    /* Drag & Drop Zone */
+    .drop-zone {
+      border: 2px dashed var(--grey-mid); border-radius: 5px;
+      padding: 30px; text-align: center; cursor: pointer;
+      transition: all .2s; background: var(--grey-light); position: relative;
+    }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--blue-mid); background: var(--blue-pale); }
+    .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .drop-zone .dz-icon { font-size: 32px; margin-bottom: 8px; }
+    .drop-zone .dz-text { font-size: 13px; color: var(--grey-dark); }
+    .drop-zone .dz-sub  { font-size: 11px; color: var(--grey-mid); margin-top: 4px; }
+    .drop-zone.loaded { border-color: #5cb85c; background: var(--green-bg); }
+    .drop-zone.loaded .dz-text { color: #375623; font-weight: bold; }
+
+    /* Marge-Eingabe */
+    .marge-row { display: flex; align-items: center; gap: 10px; }
+    .marge-row input[type="range"] { flex: 1; accent-color: var(--blue-mid); }
+    .marge-display {
+      font-family: 'Courier New', monospace; font-size: 13px; font-weight: bold;
+      color: var(--blue-dark); min-width: 200px; background: var(--blue-pale);
+      padding: 4px 10px; border-radius: 3px; white-space: nowrap;
+    }
+
+    /* Buttons */
+    .btn { padding: 8px 20px; border: none; border-radius: 3px; font-size: 13px; cursor: pointer; font-family: Arial; font-weight: bold; }
+    .btn-gen { background: var(--blue-mid); color: white; }
+    .btn-gen:hover { background: var(--blue-dark); }
+    .btn-dl  { background: #5cb85c; color: white; }
+    .btn-dl:hover  { background: #449d44; }
+    .btn-dl:disabled { background: var(--grey-mid); cursor: not-allowed; }
+
+    /* Status */
+    .status-box { padding: 8px 12px; border-radius: 3px; font-size: 12px; margin-top: 10px; }
+    .status-box.ok   { background: var(--green-bg);  border: 1px solid var(--green-bdr);  color: #375623; }
+    .status-box.err  { background: #fde8e8;           border: 1px solid #f5c6c6;           color: var(--red); font-weight: bold; }
+    .status-box.warn { background: var(--orange-bg);  border: 1px solid var(--orange-bdr); color: #7b3210; }
+
+    /* Vorschau-Tabelle */
+    .ptable { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+    .ptable th { background: var(--blue-dark); color: white; padding: 6px 10px; text-align: left; font-size: 11px; }
+    .ptable th:not(:first-child) { text-align: right; }
+    .ptable td { padding: 5px 10px; border-bottom: 1px solid var(--blue-light); }
+    .ptable td:not(:first-child) { text-align: right; font-family: 'Courier New', monospace; }
+    .ptable tr:nth-child(even) td { background: var(--grey-light); }
+    .ptable .null-cell { color: var(--grey-mid); }
+
+    /* Code-Ausgabe */
+    #jsOutput {
+      font-family: 'Courier New', monospace; font-size: 11px; line-height: 1.6;
+      background: #1e1e1e; color: #d4d4d4; padding: 14px; border-radius: 4px;
+      max-height: 350px; overflow-y: auto; white-space: pre;
+    }
+    #jsOutput .cm  { color: #6a9955; }
+    #jsOutput .kw  { color: #569cd6; }
+    #jsOutput .str { color: #ce9178; }
+    #jsOutput .num { color: #b5cea8; }
+
+    .grp-title {
+      font-size: 10px; font-weight: bold; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--blue-dark);
+      padding-bottom: 5px; margin-bottom: 10px;
+      border-bottom: 2px solid var(--blue-light);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>VK-Preisdatei Generator – JUMO TYA HL</h1>
+    <div class="sub">Generiert preise_VK_HLxxx.js &amp; preise_EK_HLxxx.js aus Excel-Datei &nbsp;|&nbsp; Formel: VK = EK ÷ (1 − Marge%)</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ═══ EINSTELLUNGEN ═══════════════════════════════════════════════════ -->
+  <div class="card">
+    <div class="card-hdr">1 – Einstellungen</div>
+    <div class="card-body">
+
+      <div class="grp-title">Produktgruppe &amp; Gültigkeitsdatum</div>
+
+      <div class="row">
+        <span class="lbl">Produktgruppe</span>
+        <select id="produkt">
+          <option value="709081|RC1|HL301">709081 – JUMO TYA HL 301 (REVO C 1PH)</option>
+          <option value="709082|RC2|HL302">709082 – JUMO TYA HL 302 (REVO C 2PH)</option>
+          <option value="709083|RC3|HL303">709083 – JUMO TYA HL 303 (REVO C 3PH)</option>
+          <option value="709071|RHB1|BL301">709071 – JUMO TYA BL 301 (REVO HB 1PH)</option>
+          <option value="709072|RHB2|BL302">709072 – JUMO TYA BL 302 (REVO HB 2PH)</option>
+          <option value="709073|RHB3|BL303">709073 – JUMO TYA BL 303 (REVO HB 3PH)</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <span class="lbl">Gültig ab</span>
+        <input type="text" id="datum" value="" placeholder="JJJJ-MM-TT" style="max-width:160px; flex:none;">
+      </div>
+
+      <div style="margin-top:16px;" class="grp-title">Handelsmarge</div>
+
+      <div class="row" style="align-items:flex-start; flex-direction:column; gap:8px;">
+        <div class="marge-row" style="width:100%;">
+          <span class="lbl">Marge %</span>
+          <input type="range" id="margeSlider" min="0" max="60" step="0.5" value="45" oninput="updateMarge()">
+          <input type="number" id="margePct" min="0" max="60" step="0.5" value="45"
+                 style="width:70px; flex:none;" oninput="updateMargeFromInput()">
+          <span style="font-size:12px; color:var(--grey-dark);">%</span>
+        </div>
+        <div class="marge-display" id="margeDisplay">–</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ DATEI LADEN ══════════════════════════════════════════════════════ -->
+  <div class="card">
+    <div class="card-hdr">2 – EK-Preisdatei laden</div>
+    <div class="card-body">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="onFileSelect(this)">
+        <div class="dz-icon">📂</div>
+        <div class="dz-text" id="dzText">Excel-Datei hier ablegen oder klicken</div>
+        <div class="dz-sub">Erwartet: 709081_EK_VK_Preise_Query.xlsx (oder gleiches Format für andere Gruppen)</div>
+      </div>
+      <div id="fileStatus"></div>
+    </div>
+  </div>
+
+  <!-- ═══ GENERIEREN ═══════════════════════════════════════════════════════ -->
+  <div class="card">
+    <div class="card-hdr">3 – Generieren &amp; Herunterladen</div>
+    <div class="card-body">
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn btn-gen" onclick="generate()">▶  Preisdateien generieren</button>
+        <button class="btn btn-dl" id="btnDlVK" disabled onclick="downloadVK()">⬇  VK herunterladen</button>
+        <button class="btn btn-dl" id="btnDlEK" disabled onclick="downloadEK()" style="background:#e07b00;">⬇  EK herunterladen</button>
+      </div>
+      <div id="genStatus"></div>
+
+      <!-- Vorschau Basispreise -->
+      <div id="previewSection" style="display:none; margin-top:16px;">
+        <div class="grp-title">Vorschau – Basispreise (EK → VK)</div>
+        <table class="ptable" id="previewTable">
+          <thead>
+            <tr>
+              <th>Strom</th>
+              <th>480V EK</th><th>480V VK</th>
+              <th>600V EK</th><th>600V VK</th>
+              <th>690V EK</th><th>690V VK</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+
+        <!-- JS-Ausgabe -->
+        <div class="grp-title" style="margin-top:16px;">Generierte Datei (Vorschau)</div>
+        <div id="jsOutput"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════════════
+let workbook    = null;
+let generatedJS = '';
+let generatedEKJS = '';
+
+// ── Heutiges Datum als Default ────────────────────────────────────────────
+(function() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  document.getElementById('datum').value = `${y}-${m}-${day}`;
+  updateMarge();
+})();
+
+// ══════════════════════════════════════════════════════════════════════════
+// MARGE-LOGIK
+// VK = EK / (1 - Marge%)   →   Faktor = 1 / (1 - Marge%)
+// ══════════════════════════════════════════════════════════════════════════
+function updateMarge() {
+  const pct    = parseFloat(document.getElementById('margeSlider').value);
+  document.getElementById('margePct').value = pct;
+  showMarge(pct);
+}
+function updateMargeFromInput() {
+  const pct = parseFloat(document.getElementById('margePct').value) || 0;
+  document.getElementById('margeSlider').value = pct;
+  showMarge(pct);
+}
+function showMarge(pct) {
+  const base   = 1 - pct / 100;
+  const faktor = base > 0 ? (1 / base) : 0;
+  document.getElementById('margeDisplay').textContent =
+    `Marge ${pct.toFixed(1)} %  →  Faktor ×${faktor.toFixed(4)}  (VK = EK ÷ ${base.toFixed(4)})`;
+}
+function getMargeFaktor() {
+  const pct  = parseFloat(document.getElementById('margePct').value) || 0;
+  const base = 1 - pct / 100;
+  return base > 0 ? 1 / base : 0;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// DATEI LADEN
+// ══════════════════════════════════════════════════════════════════════════
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) readFile(file);
+});
+
+function onFileSelect(input) {
+  if (input.files[0]) readFile(input.files[0]);
+}
+
+function readFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      workbook = XLSX.read(e.target.result, { type: 'array' });
+      dropZone.classList.add('loaded');
+      document.getElementById('dzText').textContent = `✓ ${file.name}`;
+      setStatus('fileStatus', 'ok', `Datei geladen: ${file.name} | Sheets: ${workbook.SheetNames.join(', ')}`);
+    } catch(err) {
+      setStatus('fileStatus', 'err', '⚠ Fehler beim Lesen: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// GENERIEREN
+// ══════════════════════════════════════════════════════════════════════════
+function generate() {
+  if (!workbook) {
+    setStatus('genStatus', 'err', '⚠ Bitte zuerst eine Excel-Datei laden.');
+    return;
+  }
+
+  try {
+    const [jumoNr, rcCode, hlCode] = document.getElementById('produkt').value.split('|');
+    const datum    = document.getElementById('datum').value || new Date().toISOString().slice(0,10);
+    const margePct = parseFloat(document.getElementById('margePct').value) || 0;
+    const faktor   = getMargeFaktor();
+    const margeBase = (1 - margePct/100).toFixed(4);
+    const margeLabel = margePct.toFixed(1) + '%';
+    const fileName = `preise_VK_${hlCode}.js`;
+    const varName  = `PREISE_VK_${hlCode}`;
+
+    // ── Sheet-Namen erkennen ──────────────────────────────────────────────
+    const sheets = workbook.SheetNames;
+    const basisSheet = sheets.find(s => s.includes('Basispreise') || s.includes('C1_Basispreise'));
+    const optSheet   = sheets.find(s => s.includes('Optionen_Aufpreise') || s.includes('Optionen'));
+    const lueftSheet = sheets.find(s => s.includes('fter') ); // Lüfter
+    const comSheet   = sheets.find(s => s.includes('Com_Aufpreise') || s.includes('COM'));
+
+    if (!basisSheet) throw new Error('Sheet "C1_Basispreise" nicht gefunden. Sheets: ' + sheets.join(', '));
+
+    // ── Rohe EK-Preise lesen (Faktor 1 = direkt aus Excel) ───────────────
+    const basisRaw = XLSX.utils.sheet_to_json(workbook.Sheets[basisSheet], { header: 1 });
+    const basisEK = {};
+    for (let i = 1; i < basisRaw.length; i++) {
+      const row = basisRaw[i];
+      if (!row[0] || row[0] === 'CODE_Strom') continue;
+      const code = String(row[0]).padStart(3, '0');
+      basisEK[code] = {
+        '480':    toVK(row[1], 1), '600':    toVK(row[2], 1),
+        '690':    toVK(row[3], 1), '480_ul': toVK(row[4], 1), '600_ul': toVK(row[5], 1),
+      };
+    }
+
+    const optionenEK = {};
+    if (optSheet) {
+      const optRaw = XLSX.utils.sheet_to_json(workbook.Sheets[optSheet], { header: 1 });
+      const OPT_CODES = ['0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V'];
+      for (let i = 1; i < optRaw.length; i++) {
+        const row = optRaw[i];
+        if (row[0] === undefined || row[0] === 'Code Optionen') continue;
+        const code = String(row[0]);
+        if (OPT_CODES.includes(code)) optionenEK[code] = toVK(row[1], 1);
+      }
+    }
+
+    const luefterEK = {};
+    if (lueftSheet) {
+      const lueftRaw = XLSX.utils.sheet_to_json(workbook.Sheets[lueftSheet], { header: 1 });
+      for (let i = 1; i < lueftRaw.length; i++) {
+        const row = lueftRaw[i];
+        if (!row[0] || isNaN(row[0])) continue;
+        const code = String(row[0]);
+        luefterEK[code] = code === '2' ? 0.00 : toVK(row[3], 1);
+      }
+    } else {
+      luefterEK['1'] = 5.78; luefterEK['2'] = 0.00; luefterEK['3'] = 9.24;
+    }
+
+    const kommunikationEK = {};
+    if (comSheet) {
+      const comRaw = XLSX.utils.sheet_to_json(workbook.Sheets[comSheet], { header: 1 });
+      const COM_CODES = ['0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H'];
+      for (let i = 1; i < comRaw.length; i++) {
+        const row = comRaw[i];
+        if (!row[0] || row[0] === 'Code_Com') continue;
+        const code = String(row[0]);
+        if (COM_CODES.includes(code)) kommunikationEK[code] = toVK(row[3], 1);
+      }
+    }
+
+    // ── Beide Dateien generieren ──────────────────────────────────────────
+    generatedJS   = buildJS({ typ: 'VK', jumoNr, hlCode, datum, margePct, faktor,
+                               basisEK, optionenEK, luefterEK, kommunikationEK });
+    generatedEKJS = buildJS({ typ: 'EK', jumoNr, hlCode, datum, margePct: 0, faktor: 1,
+                               basisEK, optionenEK, luefterEK, kommunikationEK });
+
+    // ── Vorschau Basispreise ──────────────────────────────────────────────
+    let tbody = '';
+    Object.entries(basisEK).forEach(([code, ek]) => {
+      const vk480 = ek['480']  !== null ? round2(ek['480']  * faktor) : null;
+      const vk600 = ek['600']  !== null ? round2(ek['600']  * faktor) : null;
+      const vk690 = ek['690']  !== null ? round2(ek['690']  * faktor) : null;
+      tbody += `<tr>
+        <td>${code} A</td>
+        <td class="${ek['480']  === null ? 'null-cell':''}">${ek['480']  !== null ? fmtEur(ek['480'])  : '–'}</td>
+        <td class="${vk480 === null ? 'null-cell':''}">${vk480 !== null ? fmtEur(vk480) : '–'}</td>
+        <td class="${ek['600']  === null ? 'null-cell':''}">${ek['600']  !== null ? fmtEur(ek['600'])  : '–'}</td>
+        <td class="${vk600 === null ? 'null-cell':''}">${vk600 !== null ? fmtEur(vk600) : '–'}</td>
+        <td class="${ek['690']  === null ? 'null-cell':''}">${ek['690']  !== null ? fmtEur(ek['690'])  : '–'}</td>
+        <td class="${vk690 === null ? 'null-cell':''}">${vk690 !== null ? fmtEur(vk690) : '–'}</td>
+      </tr>`;
+    });
+    document.getElementById('previewBody').innerHTML = tbody;
+    document.getElementById('previewSection').style.display = 'block';
+    document.getElementById('jsOutput').innerHTML = syntaxHighlight(generatedJS);
+
+    document.getElementById('btnDlVK').disabled = false;
+    document.getElementById('btnDlEK').disabled = false;
+
+    setStatus('genStatus', 'ok',
+      `✓ VK &amp; EK generiert | Marge: ${margeLabel} | Faktor: ×${faktor.toFixed(4)} | Gültig ab: ${datum} | preise_VK_${hlCode}.js &amp; preise_EK_${hlCode}.js`);
+
+  } catch(err) {
+    setStatus('genStatus', 'err', '⚠ Fehler: ' + err.message);
+    console.error(err);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// JS-DATEI AUFBAUEN
+// ══════════════════════════════════════════════════════════════════════════
+function buildJS({ typ, jumoNr, hlCode, datum, margePct, faktor, basisEK, optionenEK, luefterEK, kommunikationEK }) {
+  const isEK      = typ === 'EK';
+  const varName   = `PREISE_${typ}_${hlCode}`;
+  const fileName  = `preise_${typ}_${hlCode}.js`;
+  const margeLabel = margePct.toFixed(1) + '%';
+  const margeBase  = (1 - margePct / 100).toFixed(4);
+
+  const OPT_ALL = ['0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V'];
+  const COM_ALL = ['0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H'];
+
+  let js = '';
+  js += `// ${'═'.repeat(70)}\n`;
+  js += `// ${jumoNr} – ${typ} Preisdatei  |  ${fileName}\n`;
+  js += `// ${'═'.repeat(70)}\n//\n`;
+  if (isEK) {
+    js += `//  *** NUR FÜR INTERNEN GEBRAUCH – NICHT AN KUNDEN WEITERGEBEN ***\n//\n`;
+  }
+  js += `//  Generiert am: ${new Date().toLocaleDateString('de-DE')} durch Preisdatei Generator\n`;
+  if (isEK) {
+    js += `//  EK-Preise direkt aus Excel (keine Marge)\n`;
+  }
+  js += `//\n//  HINWEIS ZUR JAHRESAKTUALISIERUNG:\n`;
+  js += `//  1. Neue EK-Preisdatei von CD Automation erhalten\n`;
+  js += `//  2. Datei im Generator laden, Marge prüfen, neu generieren\n`;
+  js += `//  3. Heruntergeladene Datei auf SharePoint hochladen (gleicher Name)\n`;
+  js += `//  4. Konfigurator im Browser neu laden → fertig\n`;
+  js += `//\n// ${'═'.repeat(70)}\n\n`;
+  js += `window.${varName} = {\n\n`;
+  js += `  gueltig_ab:   "${datum}",\n`;
+  js += `  waehrung:     "EUR",\n`;
+  js += `  jumo_nr:      "${jumoNr}",\n`;
+  js += `\n`;
+
+  // Basispreise
+  js += `  // ${'─'.repeat(68)}\n`;
+  js += `  // BASISPREISE${isEK ? ' (EK – direkt aus Excel)' : ' (VK-Preise)'}\n`;
+  js += `  // null = Kombination nicht lieferbar\n`;
+  js += `  basispreise: {\n`;
+  const fmt = x => x === null ? '   null' : String(round2(x * faktor).toFixed(2)).padStart(8);
+  Object.entries(basisEK).forEach(([code, ek]) => {
+    js += `    "${code}": { "480": ${fmt(ek['480'])}, "600": ${fmt(ek['600'])}, "690": ${fmt(ek['690'])}, "480_ul": ${fmt(ek['480_ul'])}, "600_ul": ${fmt(ek['600_ul'])} },\n`;
+  });
+  js += `  },\n\n`;
+
+  // Optionen
+  js += `  // ${'─'.repeat(68)}\n`;
+  js += `  // FUNKTIONSERWEITERUNGEN AUFPREISE (0–V)\n`;
+  js += `  optionen: {\n`;
+  for (let i = 0; i < OPT_ALL.length; i += 4) {
+    const row = OPT_ALL.slice(i, i+4).map(c => {
+      const v = optionenEK[c];
+      const out = v === null ? null : round2(v * faktor);
+      return `"${c}": ${out === null ? '  null' : String(out.toFixed(2)).padStart(7)}`;
+    }).join(', ');
+    js += `    ${row},\n`;
+  }
+  js += `  },\n\n`;
+
+  // Lüfter
+  js += `  // ${'─'.repeat(68)}\n`;
+  js += `  // LÜFTER AUFPREISE\n`;
+  js += `  luefter: {\n`;
+  ['1','2','3'].forEach(c => {
+    const v = luefterEK[c];
+    const out = v === null ? null : round2(v * faktor);
+    js += `    "${c}": ${out === null ? 'null' : out.toFixed(2)},\n`;
+  });
+  js += `  },\n\n`;
+
+  // Kommunikation
+  js += `  // ${'─'.repeat(68)}\n`;
+  js += `  // KOMMUNIKATION + ANALOGAUSGANG AUFPREISE (0–H)\n`;
+  js += `  kommunikation: {\n`;
+  for (let i = 0; i < COM_ALL.length; i += 3) {
+    const row = COM_ALL.slice(i, i+3).map(c => {
+      const v = kommunikationEK[c];
+      const out = v === null ? null : round2(v * faktor);
+      return `"${c}": ${out === null ? '  null' : String(out.toFixed(2)).padStart(7)}`;
+    }).join(', ');
+    js += `    ${row},\n`;
+  }
+  js += `  }\n\n`;
+  js += `}; // Ende ${varName}\n`;
+  return js;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// DOWNLOAD
+// ══════════════════════════════════════════════════════════════════════════
+function downloadVK() {
+  if (!generatedJS) return;
+  const [,, hlCode] = document.getElementById('produkt').value.split('|');
+  triggerDownload(generatedJS, `preise_VK_${hlCode}.js`);
+}
+function downloadEK() {
+  if (!generatedEKJS) return;
+  const [,, hlCode] = document.getElementById('produkt').value.split('|');
+  triggerDownload(generatedEKJS, `preise_EK_${hlCode}.js`);
+}
+function triggerDownload(content, fname) {
+  const blob = new Blob([content], { type: 'text/javascript;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = fname;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// HILFSFUNKTIONEN
+// ══════════════════════════════════════════════════════════════════════════
+function toVK(ekVal, faktor) {
+  if (ekVal === null || ekVal === undefined || ekVal === 'NA' || ekVal === '' || isNaN(parseFloat(ekVal))) return null;
+  return round2(parseFloat(ekVal) * faktor);
+}
+function round2(v) { return Math.round(v * 100) / 100; }
+function fmtEur(v) { return parseFloat(v).toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €'; }
+
+function setStatus(id, cls, msg) {
+  document.getElementById(id).innerHTML = `<div class="status-box ${cls}">${msg}</div>`;
+}
+
+function syntaxHighlight(js) {
+  return js
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/(\/\/[^\n]*)/g, '<span class="cm">$1</span>')
+    .replace(/\b(window|const|let|var|null|true|false)\b/g, '<span class="kw">$1</span>')
+    .replace(/"([^"]+)"(?=\s*:)/g, '<span class="str">"$1"</span>')
+    .replace(/:\s*(-?[\d.]+)/g, (m,n) => ': <span class="num">'+n+'</span>');
+}
+</script>
+</body>
+</html>

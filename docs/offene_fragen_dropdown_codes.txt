@@ -1,0 +1,57 @@
+OFFENE FRAGEN – CDA Dropdown-Codes
+====================================
+Datum: 2026-05-13
+
+Für die Implementierung des CD-Automation-Typencodes werden folgende
+Werte benötigt. Bitte analog zur SOLLWERT-Tabelle ausfüllen:
+
+
+1. FIRING (Betriebsart / Pos. [E] im CDA-Code)
+-----------------------------------------------
+Welcher CDA-Code gehört zu welcher Option?
+
+  Single Cycle    →  ?
+  Half Cycle      →  ?
+  Burst Firing    →  ?  (Standard/Voreinstellung)
+  Phasenanschnitt →  ?
+
+
+2. CTRL (Regelung / Pos. [F] im CDA-Code)
+------------------------------------------
+Welcher CDA-Code gehört zu welcher Option?
+
+  Open Loop  →  ?
+  V          →  ?
+  V²         →  ?  (Standard/Voreinstellung)
+  A          →  ?
+  A²         →  ?
+  V×I        →  ?
+
+
+3. LASTART (Pos. [J] im CDA-Code)
+------------------------------------
+Welcher CDA-Code gehört zu welcher Option?
+
+  Normal-R      →  ?  (Standard/Voreinstellung)
+  IR-Kurzwelle  →  ?
+  MoSi2         →  ?
+  SiC           →  ?
+  Trafo         →  ?
+
+
+4. OPT-Tabelle (Funktions- und Kommunikationscode)
+----------------------------------------------------
+Ist die folgende Kodierung korrekt?
+
+  Index  0 →  "0"
+  Index  1 →  "1"
+  ...
+  Index  9 →  "9"
+  Index 10 →  "A"
+  Index 11 →  "B"
+  ...
+  Index 31 →  "V"
+
+  (= Standard Base-32: Ziffern 0–9, dann Buchstaben A–V)
+
+  JA / NEIN – falls nein, bitte korrekte Tabelle angeben.

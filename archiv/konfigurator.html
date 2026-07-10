@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JUMO TYA HL 301 – Konfigurator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f0f2f5; color: #222; }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    header h1 { margin: 0; font-size: 1.4rem; color: #003366; }
+    header small { color: #666; font-weight: normal; }
+
+    .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+    .card h2 { margin: 0 0 16px; font-size: 1rem; color: #003366; border-bottom: 2px solid #003366; padding-bottom: 6px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: #555; }
+    label.field span { font-weight: 600; color: #333; }
+    select, input[type=number] {
+      padding: 7px 10px; border: 1px solid #ccc; border-radius: 4px;
+      font-size: 0.95rem; background: #fff; width: 100%;
+    }
+    select:focus, input:focus { outline: 2px solid #003366; border-color: #003366; }
+
+    .fx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+    .fx-item { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+    .fx-item input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
+
+    .result-code {
+      font-family: 'Courier New', monospace; font-size: 1.05rem;
+      background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 4px;
+      padding: 10px 14px; letter-spacing: 0.03em;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .copy-btn {
+      background: none; border: 1px solid #999; border-radius: 4px; padding: 2px 8px;
+      font-size: 0.75rem; cursor: pointer; color: #555; white-space: nowrap;
+    }
+    .copy-btn:hover { background: #eee; }
+
+    .price-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .price-table td { padding: 5px 8px; }
+    .price-table td:last-child { text-align: right; font-weight: 500; }
+    .price-table tr.total td { border-top: 2px solid #003366; font-weight: 700; font-size: 1rem; padding-top: 8px; }
+    .price-block { margin-bottom: 16px; }
+    .price-label { font-size: 0.78rem; font-weight: 700; color: #666; text-transform: uppercase;
+                   letter-spacing: 0.05em; margin-bottom: 4px; }
+
+    textarea {
+      width: 100%; font-family: 'Courier New', monospace; font-size: 0.82rem;
+      border: 1px solid #ccc; border-radius: 4px; padding: 10px; resize: vertical;
+      background: #fafafa; color: #333;
+    }
+
+    .badge {
+      display: inline-block; padding: 3px 12px; border-radius: 16px;
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em;
+    }
+    .badge-tvk { background: #003366; color: #fff; }
+    .badge-ek  { background: #555;    color: #fff; }
+    .badge-kd  { background: #0a7c2c; color: #fff; }
+
+    .warning { color: #c00; font-size: 0.85rem; margin-top: 8px; min-height: 20px; }
+    .info-pill {
+      display: inline-block; background: #fff3cd; border: 1px solid #ffc107;
+      color: #856404; border-radius: 4px; padding: 2px 8px; font-size: 0.8rem; margin-top: 4px;
+    }
+
+    /* Sondereinstellungen */
+    .sonder-box {
+      margin-top: 12px;
+      border: 2px solid #e0a800;
+      border-radius: 6px;
+      background: #fffbea;
+      overflow: hidden;
+    }
+    .sonder-header {
+      display: flex; align-items: center; gap: 10px;
+      background: #fff3cd; padding: 8px 14px;
+      border-bottom: 2px solid #e0a800;
+      font-size: 0.85rem; font-weight: 700; color: #7a5000; cursor: pointer;
+    }
+    .sonder-header input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; accent-color: #e0a800; }
+    .sonder-header .sonder-label { flex: 1; }
+    .sonder-header .sonder-hint { font-weight: 400; color: #9a6800; font-size: 0.8rem; }
+    .sonder-body { padding: 14px; }
+    .sonder-body.locked select { pointer-events: none; opacity: 0.45; background: #f5f5f5; }
+    .sonder-body.locked { opacity: 0.6; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .fx-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+      .copy-btn { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>JUMO TYA HL 301 <small id="headerSub">709081 / REVO C 1PH</small></h1>
+    <span id="rollenBadge"></span>
+  </header>
+
+  <!-- KONFIGURATION -->
+  <div class="card">
+    <h2>Konfiguration</h2>
+
+    <div class="grid-2">
+      <label class="field"><span>Laststrom</span>
+        <select id="strom"></select>
+      </label>
+      <label class="field"><span>Netzspannung</span>
+        <select id="netz"></select>
+      </label>
+    </div>
+
+    <div class="grid-2" style="margin-top:12px;">
+      <label class="field"><span>Zertifizierung</span>
+        <select id="cert">
+          <option value="0">CE EMC</option>
+          <option value="1">cUL us® + CE</option>
+        </select>
+      </label>
+      <label class="field"><span>Lüfterspannung</span>
+        <select id="luefter">
+          <option value="1">115 Vac</option>
+          <option value="2" selected>230 Vac (Standard)</option>
+          <option value="3">24 Vdc</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="grid-2" style="margin-top:12px;">
+      <label class="field"><span>Schnittstelle</span>
+        <select id="schn"></select>
+      </label>
+      <label class="field"><span>Analogausgang</span>
+        <select id="analog"></select>
+      </label>
+    </div>
+
+    <!-- Konfigurationstyp – nur TVK -->
+    <div id="grp_konfig" class="hidden" style="margin-top:12px;">
+      <label class="field"><span>Konfigurationstyp</span>
+        <select id="konfig">
+          <option value="0" selected>0 – Standard</option>
+          <option value="1">1 – Hardware custom</option>
+          <option value="2">2 – Firmware / Config custom</option>
+        </select>
+      </label>
+    </div>
+
+    <!-- Funktionserweiterungen: Checkboxen (TVK / KD) -->
+    <div id="grp_fx_check" style="margin-top:12px;">
+      <label class="field"><span>Funktionserweiterungen</span></label>
+      <div class="fx-grid">
+        <label class="fx-item"><input type="checkbox" id="fx0"> Strombegrenzung</label>
+        <label class="fx-item"><input type="checkbox" id="fx1"> Teillastbruch-Überwachung</label>
+        <label class="fx-item"><input type="checkbox" id="fx2"> Bluetooth-Konfiguration</label>
+        <label class="fx-item"><input type="checkbox" id="fx3"> Datenlogging</label>
+        <label class="fx-item"><input type="checkbox" id="fx4"> Energiezähler</label>
+      </div>
+    </div>
+
+    <!-- Funktionserweiterungen: numerisch (EK) -->
+    <div id="grp_fx_num" class="hidden" style="margin-top:12px;">
+      <label class="field"><span>Funktionscode (0 – 31)</span>
+        <input type="number" id="fx_num" min="0" max="31" value="0">
+      </label>
+    </div>
+
+    <!-- Erweiterte CDA-Felder: TVK + EK -->
+    <div id="grp_advanced" class="hidden">
+      <div class="sonder-box">
+        <div class="sonder-header" onclick="toggleSonder()">
+          <input type="checkbox" id="sonder_freigabe" onclick="event.stopPropagation(); toggleSonder()">
+          <span class="sonder-label">⚙ Sondereinstellungen (CD Automation)</span>
+          <span class="sonder-hint">Standardwerte sind vorbesetzt — nur bei Sonderkonfiguration ändern</span>
+        </div>
+        <div class="sonder-body locked" id="sonder_body">
+          <div class="grid-2">
+            <label class="field"><span>Sollwert / Eingang</span>
+              <select id="sollwert"></select>
+            </label>
+            <label class="field"><span>Betriebsart / Firing</span>
+              <select id="firing"></select>
+            </label>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <label class="field"><span>Regelung / Control</span>
+              <select id="ctrl"></select>
+            </label>
+            <label class="field"><span>Lastart</span>
+              <select id="lastart"></select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="warnBereich" class="warning"></div>
+  </div>
+
+  <!-- ERGEBNIS -->
+  <div class="card">
+    <h2>Konfigurationsergebnis</h2>
+
+    <div style="margin-bottom:14px;">
+      <div class="price-label">JUMO Typencode</div>
+      <div class="result-code">
+        <span id="jumoCode">–</span>
+        <button class="copy-btn" onclick="copyText('jumoCode')">Kopieren</button>
+      </div>
+    </div>
+
+    <div id="grp_cda_code" style="margin-bottom:20px;">
+      <div class="price-label">CD Automation Typencode</div>
+      <div class="result-code">
+        <span id="cdaCode">–</span>
+        <button class="copy-btn" onclick="copyText('cdaCode')">Kopieren</button>
+      </div>
+    </div>
+
+    <!-- EK-Preise (TVK + EK) -->
+    <div id="grp_ek_preis" class="hidden price-block">
+      <div class="price-label">Einkaufspreis (EK)</div>
+      <table class="price-table">
+        <tr><td>Basispreis</td><td id="ek_basis">–</td></tr>
+        <tr><td>Funktionsoptionen</td><td id="ek_opt">–</td></tr>
+        <tr><td>Lüfter</td><td id="ek_luft">–</td></tr>
+        <tr><td>Kommunikation</td><td id="ek_kom">–</td></tr>
+        <tr class="total"><td>Gesamt EK</td><td id="ek_total">–</td></tr>
+      </table>
+    </div>
+
+    <!-- VK-Preise (alle Rollen) -->
+    <div class="price-block">
+      <div class="price-label">Verkaufspreis (VK)</div>
+      <table class="price-table">
+        <tr><td>Basispreis</td><td id="vk_basis">–</td></tr>
+        <tr><td>Funktionsoptionen</td><td id="vk_opt">–</td></tr>
+        <tr><td>Lüfter</td><td id="vk_luft">–</td></tr>
+        <tr><td>Kommunikation</td><td id="vk_kom">–</td></tr>
+        <tr class="total"><td>Gesamt VK</td><td id="vk_total">–</td></tr>
+      </table>
+    </div>
+
+    <!-- Angebotstext (TVK + KD) -->
+    <div id="grp_angebot" class="hidden">
+      <div class="price-label" style="margin-bottom:6px;">Angebotstext</div>
+      <textarea id="angebotstext" rows="10" readonly></textarea>
+      <button class="copy-btn" style="margin-top:4px;" onclick="copyText('angebotstext', true)">Angebotstext kopieren</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- Preisdateien -->
+<script src="preise/preise_VK_HL301.js"></script>
+<script src="preise/preise_EK_HL301.js"></script>
+
+<script>
+// ─── STAMMDATEN ──────────────────────────────────────────────────────────────
+
+const JUMO_NR = '709081';
+const CDA_TYP = 'RC1';
+
+const STROM_WERTE = [120, 150, 180, 210, 300, 400, 500, 600, 700, 800];
+const ONLY_690 = new Set([120, 150, 180, 210]);
+const NO_690   = new Set([]);
+
+const NETZ = [
+  { volt: 115, maxV: 4, auxV: 2, priceKey: '480' },
+  { volt: 230, maxV: 4, auxV: 2, priceKey: '480' },
+  { volt: 400, maxV: 4, auxV: 5, priceKey: '480' },
+  { volt: 480, maxV: 4, auxV: 5, priceKey: '480' },
+  { volt: 600, maxV: 6, auxV: 6, priceKey: '600' },
+  { volt: 690, maxV: 7, auxV: 7, priceKey: '690' },
+];
+
+const SCHN = [
+  { jumo: '00', label: 'ohne' },
+  { jumo: '54', label: 'Modbus RTU' },
+  { jumo: '64', label: 'Profibus DP' },
+  { jumo: '63', label: 'Profinet IO' },
+  { jumo: '85', label: 'Modbus TCP' },
+  { jumo: '86', label: 'Ethernet IP + Modbus' },
+];
+
+const ANALOG = [
+  { jumo: '000', label: 'ohne' },
+  { jumo: '005', label: '4–20 mA' },
+  { jumo: '040', label: '0–10 V' },
+];
+
+const CERT = [
+  { jumo: '000', cdaCode: '0', isUL: false, label: 'CE EMC' },
+  { jumo: '061', cdaCode: 'L', isUL: true,  label: 'cUL us® + CE' },
+];
+
+const LUEFTER_LABEL = { '1': '115 Vac', '2': '230 Vac', '3': '24 Vdc' };
+
+const SOLLWERT = [
+  { value: 'S', label: 'SSR' },
+  { value: 'B', label: '0–20 mA' },
+  { value: 'A', label: '4–20 mA', default: true },
+  { value: 'V', label: '0–10 V' },
+  { value: 'K', label: '10 kΩ Poti' },
+];
+
+const FIRING = [
+  { value: 'C', label: 'Single Cycle, kein Softstart' },
+  { value: 'S', label: 'Single Cycle, linearer Softstart' },
+  { value: 'H', label: 'Half Cycle, kein Softstart' },
+  { value: 'L', label: 'Half Cycle, linearer Softstart' },
+  { value: 'I', label: 'Half Cycle, Softstart IR-Lampen' },
+  { value: 'B', label: 'Burst Firing, kein Softstart', default: true },
+  { value: 'J', label: 'Burst Firing, linearer Softstart' },
+  { value: 'P', label: 'Phasenanschnitt, kein Softstart' },
+  { value: 'E', label: 'Phasenanschnitt, linearer Softstart' },
+  { value: 'Z', label: 'Zero Crossing, kein Softstart' },
+];
+
+const CTRL = [
+  { value: 'O', label: 'Open Loop' },
+  { value: 'U', label: 'Spannungsregelung (V)' },
+  { value: 'Q', label: 'Spannungsquadrat (V²)', default: true },
+  { value: 'I', label: 'Stromregelung (A)' },
+  { value: 'A', label: 'Stromquadrat (A²)' },
+  { value: 'W', label: 'Leistungsregelung (V×I)' },
+];
+
+const LASTART = [
+  { value: '0', label: 'Normal-Widerstand', default: true },
+  { value: '1', label: 'IR-Kurzwelle (IRSW)' },
+  { value: '2', label: 'MoSi2 Heizstäbe' },
+  { value: '3', label: 'SiC Heizstäbe' },
+  { value: '4', label: 'Trafo + Normal-R' },
+];
+
+// OPT-Kodierung: 0–9 → "0"–"9", 10–31 → "A"–"V"
+function optCode(idx) {
+  if (idx < 0 || idx > 31) return null;
+  return idx <= 9 ? String(idx) : String.fromCharCode(55 + idx); // 'A'=65=55+10
+}
+
+// ─── ROLLE ───────────────────────────────────────────────────────────────────
+
+const params = new URLSearchParams(window.location.search);
+const rolle  = (params.get('rolle') || 'kd').toLowerCase();
+const isTVK  = rolle === 'tvk';
+const isEK   = rolle === 'ek';
+const isKD   = !isTVK && !isEK;
+
+// ─── HILFSFUNKTIONEN ─────────────────────────────────────────────────────────
+
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+function fmt(v) {
+  return typeof v === 'number'
+    ? v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
+    : '–';
+}
+
+function copyText(id, isTextarea) {
+  const el = document.getElementById(id);
+  const txt = isTextarea ? el.value : el.textContent;
+  navigator.clipboard.writeText(txt).catch(() => {});
+}
+
+function fillSelect(id, items, defaultValue) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = '';
+  items.forEach((item, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = item.label;
+    if (item.default) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// ─── INITIALISIERUNG ─────────────────────────────────────────────────────────
+
+function init() {
+  // Rollen-Badge
+  const badge = document.getElementById('rollenBadge');
+  if (isTVK) badge.innerHTML = '<span class="badge badge-tvk">Technischer Verkauf</span>';
+  else if (isEK) badge.innerHTML = '<span class="badge badge-ek">Einkauf</span>';
+  else           badge.innerHTML = '<span class="badge badge-kd">Kunde</span>';
+
+  // Dropdowns befüllen
+  fillSelect('schn',     SCHN);
+  fillSelect('analog',   ANALOG);
+  fillSelect('sollwert', SOLLWERT);
+  fillSelect('firing',   FIRING);
+  fillSelect('ctrl',     CTRL);
+  fillSelect('lastart',  LASTART);
+
+  // Strom-Dropdown
+  STROM_WERTE.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a;
+    opt.textContent = a + ' A';
+    if (a === 300) opt.selected = true;
+    document.getElementById('strom').appendChild(opt);
+  });
+  updateNetzDropdown();
+
+  // Rollen-Sichtbarkeit
+  if (isTVK) {
+    show('grp_konfig');
+    show('grp_advanced');
+    show('grp_ek_preis');
+    show('grp_angebot');
+  } else if (isEK) {
+    show('grp_advanced');
+    show('grp_ek_preis');
+    hide('grp_fx_check');
+    show('grp_fx_num');
+  } else {
+    // KD: Angebotstext, aber kein EK-Preis, keine erweiterten Felder, keine CD-Automation-Infos
+    show('grp_angebot');
+    hide('grp_cda_code');
+    document.getElementById('headerSub').textContent = '709081';
+  }
+
+  // Event-Listener
+  document.getElementById('strom').addEventListener('change', () => { updateNetzDropdown(); berechne(); });
+  ['netz','cert','luefter','schn','analog','sollwert','firing','ctrl','lastart'].forEach(id => {
+    document.getElementById(id).addEventListener('change', berechne);
+  });
+  if (isTVK) document.getElementById('konfig').addEventListener('change', berechne);
+  ['fx0','fx1','fx2','fx3','fx4'].forEach(id =>
+    document.getElementById(id).addEventListener('change', berechne)
+  );
+  document.getElementById('fx_num').addEventListener('input', berechne);
+
+  berechne();
+}
+
+function updateNetzDropdown() {
+  const strom   = parseInt(document.getElementById('strom').value);
+  const sel     = document.getElementById('netz');
+  const prevVal = sel.options[sel.selectedIndex] ? parseInt(sel.options[sel.selectedIndex].dataset.volt) : null;
+  sel.innerHTML = '';
+
+  NETZ.forEach((n, i) => {
+    if (ONLY_690.has(strom) && n.volt !== 690) return;
+    if (NO_690.has(strom)   && n.volt === 690) return;
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.dataset.volt = n.volt;
+    opt.textContent = n.volt + ' Vac';
+    if (n.volt === prevVal) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+}
+
+// ─── BERECHNUNG ──────────────────────────────────────────────────────────────
+
+function berechne() {
+  const warnEl = document.getElementById('warnBereich');
+  warnEl.textContent = '';
+
+  const strom    = parseInt(document.getElementById('strom').value);
+  const netzIdx  = parseInt(document.getElementById('netz').value);
+  const certIdx  = parseInt(document.getElementById('cert').value);
+  const lueftIdx = parseInt(document.getElementById('luefter').value);
+  const schnIdx  = parseInt(document.getElementById('schn').value);
+  const analogIdx = parseInt(document.getElementById('analog').value);
+
+  const netz = NETZ[netzIdx];
+  const cert = CERT[certIdx];
+
+  // Validierung: 690 V + cUL
+  if (netz.volt === 690 && cert.isUL) {
+    warnEl.textContent = 'Fehler: 690 V und cUL us® + CE ist nicht verfügbar.';
+    document.getElementById('jumoCode').textContent = '– ungültige Kombination –';
+    document.getElementById('cdaCode').textContent  = '– ungültige Kombination –';
+    return;
+  }
+
+  // Funktionscode
+  let j7Val;
+  if (isEK) {
+    j7Val = Math.min(31, Math.max(0, parseInt(document.getElementById('fx_num').value) || 0));
+  } else {
+    j7Val = (document.getElementById('fx0').checked ? 16 : 0)
+          + (document.getElementById('fx1').checked ?  8 : 0)
+          + (document.getElementById('fx2').checked ?  4 : 0)
+          + (document.getElementById('fx3').checked ?  2 : 0)
+          + (document.getElementById('fx4').checked ?  1 : 0);
+  }
+
+  // Konfigurationstyp (nur TVK)
+  const konfig = isTVK ? document.getElementById('konfig').value : '0';
+
+  // CDA-Felder (TVK/EK: aus Dropdown; KD: Standardwerte)
+  const sollwertVal = (isTVK || isEK) ? SOLLWERT[document.getElementById('sollwert').value].value : 'A';
+  const firingVal   = (isTVK || isEK) ? FIRING  [document.getElementById('firing')  .value].value : 'B';
+  const ctrlVal     = (isTVK || isEK) ? CTRL    [document.getElementById('ctrl')    .value].value : 'Q';
+  const lastartVal  = (isTVK || isEK) ? LASTART [document.getElementById('lastart') .value].value : '0';
+
+  // Kommunikationsindex: schnIdx × 3 + analogIdx (0–17)
+  const q5      = schnIdx * 3 + analogIdx;
+  const fxCode  = optCode(j7Val);
+  const comCode = optCode(q5);
+
+  // ── JUMO Typencode ────────────────────────────────────────────────
+  const j7Str = String(j7Val).padStart(2, '0');
+
+  let jumoCode;
+  if (isKD) {
+    jumoCode = `${JUMO_NR} - ${strom} - ${netz.volt} - ${ANALOG[analogIdx].jumo} - ${SCHN[schnIdx].jumo} - ${j7Str} - ${lueftIdx} / ${cert.jumo}`;
+  } else {
+    jumoCode = `${JUMO_NR} / ${konfig} - ${strom} - ${netz.volt} - ${ANALOG[analogIdx].jumo} - ${SCHN[schnIdx].jumo} - ${j7Str} - ${lueftIdx} / ${cert.jumo}`;
+  }
+
+  // ── CD Automation Typencode ───────────────────────────────────────
+  const cdaStrom = String(strom).padStart(3, '0');
+  const cdaCode  = `${CDA_TYP}-${cdaStrom}-${netz.maxV}-${netz.auxV}-${sollwertVal}-${firingVal}-${ctrlVal}-${fxCode}-${lueftIdx}-${cert.cdaCode}-${lastartVal}-${comCode}`;
+
+  document.getElementById('jumoCode').textContent = jumoCode;
+  document.getElementById('cdaCode').textContent  = cdaCode;
+
+  // ── Preisberechnung ───────────────────────────────────────────────
+  const P_VK = window.PREISE_VK_HL301;
+  if (!P_VK) {
+    document.getElementById('vk_total').textContent = 'Preisdatei nicht geladen';
+    return;
+  }
+
+  let priceCol = netz.priceKey + (cert.isUL ? '_ul' : '');
+  const bp = P_VK.basispreise[String(strom)];
+
+  if (!bp || bp[priceCol] === null || bp[priceCol] === undefined) {
+    warnEl.textContent = 'Diese Kombination aus Strom / Spannung / Zertifizierung ist nicht lieferbar.';
+    ['vk_basis','vk_opt','vk_luft','vk_kom','vk_total'].forEach(id =>
+      document.getElementById(id).textContent = '–'
+    );
+    return;
+  }
+
+  const vkBasis = bp[priceCol];
+  const vkOpt   = P_VK.optionen[fxCode]           || 0;
+  const vkLuft  = P_VK.luefter[String(lueftIdx)]  || 0;
+  const vkKom   = P_VK.kommunikation[comCode]      || 0;
+  const vkGes   = vkBasis + vkOpt + vkLuft + vkKom;
+
+  document.getElementById('vk_basis').textContent = fmt(vkBasis);
+  document.getElementById('vk_opt')  .textContent = fmt(vkOpt);
+  document.getElementById('vk_luft') .textContent = fmt(vkLuft);
+  document.getElementById('vk_kom')  .textContent = fmt(vkKom);
+  document.getElementById('vk_total').textContent = fmt(vkGes);
+
+  // EK-Preise
+  if ((isTVK || isEK) && window.PREISE_EK_HL301) {
+    const P_EK   = window.PREISE_EK_HL301;
+    const bpEK   = P_EK.basispreise[String(strom)] || {};
+    const ekBasis = bpEK[priceCol]                        || 0;
+    const ekOpt   = P_EK.optionen[fxCode]                || 0;
+    const ekLuft  = P_EK.luefter[String(lueftIdx)]       || 0;
+    const ekKom   = P_EK.kommunikation[comCode]           || 0;
+    const ekGes   = ekBasis + ekOpt + ekLuft + ekKom;
+
+    document.getElementById('ek_basis').textContent = fmt(ekBasis);
+    document.getElementById('ek_opt')  .textContent = fmt(ekOpt);
+    document.getElementById('ek_luft') .textContent = fmt(ekLuft);
+    document.getElementById('ek_kom')  .textContent = fmt(ekKom);
+    document.getElementById('ek_total').textContent = fmt(ekGes);
+  }
+
+  // Angebotstext
+  if (isTVK || isKD) {
+    const zeilen = [
+      `JUMO Typencode: ${jumoCode}`,
+      '',
+      `Laststrom:      ${strom} A`,
+      `Netzspannung:   ${netz.volt} Vac`,
+      `Analogausgang:  ${ANALOG[analogIdx].label}`,
+      `Schnittstelle:  ${SCHN[schnIdx].label}`,
+      `Lüfterspannung: ${LUEFTER_LABEL[String(lueftIdx)]}`,
+      `Zertifizierung: ${cert.label}`,
+      '',
+      `Preis (VK): ${fmt(vkGes)}`,
+      '',
+      `Preise gültig ab: ${P_VK.gueltig_ab}  |  Währung: ${P_VK.waehrung}`,
+      `(Alle Preise zzgl. MwSt.)`,
+    ];
+    document.getElementById('angebotstext').value = zeilen.join('\n');
+  }
+}
+
+// ─── SONDEREINSTELLUNGEN FREIGABE ────────────────────────────────────────────
+function toggleSonder() {
+  const cb   = document.getElementById('sonder_freigabe');
+  const body = document.getElementById('sonder_body');
+  if (cb.checked) {
+    body.classList.remove('locked');
+  } else {
+    body.classList.add('locked');
+    // Standardwerte zurücksetzen
+    setSelectDefault('sollwert', SOLLWERT);
+    setSelectDefault('firing',   FIRING);
+    setSelectDefault('ctrl',     CTRL);
+    setSelectDefault('lastart',  LASTART);
+    berechne();
+  }
+}
+
+function setSelectDefault(id, arr) {
+  const sel = document.getElementById(id);
+  const defIdx = arr.findIndex(x => x.default);
+  if (defIdx >= 0) sel.value = defIdx;
+}
+
+// ─── START ───────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

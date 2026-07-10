@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JUMO TYA 30x Konfigurator</title>
+  <!-- VK-Preisdateien (Verkaufspreise) -->
+  <script src="../preise/generiert/preise_VK_HL301.js"></script>
+  <script src="../preise/generiert/preise_VK_HL302.js"></script>
+  <script src="../preise/generiert/preise_VK_HL303.js"></script>
+  <!-- EK-Preisdateien (Einkaufspreise – nur für TVK/EK-Variante) -->
+  <script src="../preise/generiert/preise_EK_HL301.js"></script>
+  <script src="../preise/generiert/preise_EK_HL302.js"></script>
+  <script src="../preise/generiert/preise_EK_HL303.js"></script>
+  <style>
+    :root {
+      --blue-dark:  #1F4E79;
+      --blue-mid:   #2E75B6;
+      --blue-light: #D6E4F0;
+      --blue-pale:  #EBF3FB;
+      --green-bg:   #E2EFDA;
+      --green-bdr:  #C6E0B4;
+      --orange-bg:  #FCE4D6;
+      --orange-bdr: #F4B183;
+      --grey-dark:  #595959;
+      --grey-mid:   #BFBFBF;
+      --grey-light: #F2F2F2;
+      --red:        #C00000;
+      --white:      #FFFFFF;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; font-size: 13px; background: #eef2f7; color: #2d2d2d; min-height: 100vh; }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--blue-dark);
+      color: white;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1  { font-size: 17px; font-weight: bold; letter-spacing: 0.3px; }
+    header .sub { font-size: 11px; opacity: 0.75; margin-top: 2px; }
+    #price-badge {
+      font-size: 11px; padding: 4px 10px; border-radius: 3px;
+      background: #d9534f; color: white; font-weight: bold;
+    }
+    #price-badge.ok { background: #5cb85c; }
+
+    /* ── LAYOUT ── */
+    main {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+
+    /* ── CARD ── */
+    .card { background: white; border-radius: 5px; box-shadow: 0 1px 5px rgba(0,0,0,.10); overflow: hidden; }
+    .card-hdr {
+      background: var(--blue-mid); color: white;
+      padding: 9px 14px; font-weight: bold; font-size: 12px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .card-body { padding: 14px; }
+
+    /* ── FIELD GROUP ── */
+    .grp { margin-bottom: 14px; }
+    .grp:last-child { margin-bottom: 0; }
+    .grp-title {
+      font-size: 10px; font-weight: bold; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--blue-dark);
+      padding-bottom: 5px; margin-bottom: 8px;
+      border-bottom: 2px solid var(--blue-light);
+    }
+    .row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+    }
+    .lbl {
+      width: 155px; flex-shrink: 0; font-size: 12px; color: var(--grey-dark);
+      line-height: 1.3;
+    }
+    select {
+      flex: 1; min-width: 0; padding: 5px 8px;
+      border: 1px solid var(--grey-mid); border-radius: 3px;
+      font-size: 12px; font-family: Arial, sans-serif; background: white;
+      cursor: pointer;
+    }
+    select:focus { outline: none; border-color: var(--blue-mid); box-shadow: 0 0 0 2px rgba(46,117,182,.2); }
+    select:disabled { background: var(--grey-light); color: var(--grey-mid); cursor: not-allowed; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── CHECKBOXES ── */
+    .cb-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 3px; padding: 8px; background: var(--blue-pale); border-radius: 3px;
+    }
+    .cb-item {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 12px; padding: 3px 5px; border-radius: 2px; cursor: pointer;
+    }
+    .cb-item:hover { background: var(--blue-light); }
+    .cb-item input[type="checkbox"] { width: 14px; height: 14px; flex-shrink: 0; cursor: pointer; }
+
+    /* ── RESULTS ── */
+    .res-title {
+      font-size: 10px; font-weight: bold; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--blue-dark); margin-bottom: 7px;
+    }
+    .res-sec { margin-bottom: 16px; }
+
+    .code-box {
+      background: var(--blue-pale); border: 1px solid var(--blue-light);
+      border-radius: 4px; padding: 9px 12px; margin-bottom: 8px; position: relative;
+    }
+    .code-lbl { font-size: 10px; color: var(--grey-dark); text-transform: uppercase; margin-bottom: 4px; }
+    .code-val {
+      font-family: 'Courier New', monospace; font-size: 13px; font-weight: bold;
+      color: var(--blue-dark); word-break: break-all; letter-spacing: 0.3px;
+    }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px;
+      background: var(--blue-mid); color: white; border: none;
+      padding: 2px 9px; border-radius: 3px; font-size: 10px; cursor: pointer;
+    }
+    .copy-btn:active { background: var(--blue-dark); }
+
+    /* ── PRICE TABLE ── */
+    .ptable { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .ptable th {
+      background: var(--blue-dark); color: white;
+      padding: 7px 10px; text-align: left; font-size: 11px;
+    }
+    .ptable th:last-child { text-align: right; }
+    .ptable td { padding: 6px 10px; border-bottom: 1px solid var(--blue-light); vertical-align: top; }
+    .ptable tr:nth-child(even) td { background: var(--grey-light); }
+    .ptable .pr { text-align: right; font-family: 'Courier New', monospace; white-space: nowrap; }
+    .ptable .zero { color: var(--grey-mid); }
+    .ptable .total td {
+      background: var(--blue-dark) !important; color: white;
+      font-weight: bold; font-size: 14px;
+    }
+    .ptable .total .pr { font-size: 15px; }
+
+    /* ── INFO / ERROR BOXES ── */
+    .info-box {
+      padding: 8px 12px; border-radius: 3px; font-size: 12px; margin-bottom: 8px;
+    }
+    .info-box.warn { background: var(--orange-bg); border: 1px solid var(--orange-bdr); color: #7b3210; }
+    .info-box.err  { background: #fde8e8; border: 1px solid #f5c6c6; color: var(--red); font-weight: bold; }
+    .info-box.ok   { background: var(--green-bg); border: 1px solid var(--green-bdr); color: #375623; }
+
+    .note { font-size: 10px; color: var(--grey-dark); font-style: italic; margin-top: 6px; }
+
+    /* ── ROLLEN-SICHTBARKEIT ── */
+    /* intern-only: sichtbar für TVK + EK, versteckt für KD */
+    body.rolle-kd .intern-only { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>JUMO TYA 30x Konfigurator</h1>
+    <div class="sub">JUMO TYA HL30x &nbsp;|&nbsp; 120–800 A</div>
+  </div>
+  <div id="price-badge">⚠ Preisdatei fehlt</div>
+</header>
+
+<main>
+
+  <!-- ═══ LINKE SPALTE: EINGABEN ══════════════════════════════════════════ -->
+  <div>
+    <div class="card">
+      <div class="card-hdr">Konfiguration</div>
+      <div class="card-body">
+
+        <!-- PRODUKT -->
+        <div class="grp">
+          <div class="grp-title">Produkt</div>
+
+          <div class="row">
+            <span class="lbl">JUMO Typ</span>
+            <select id="typ" onchange="onTypChange()">
+              <option value="1">709081 – REVO C 1PH</option>
+              <option value="2">709082 – REVO C 2PH</option>
+              <option value="3">709083 – REVO C 3PH</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Konfiguration</span>
+            <select id="konfig" onchange="calc()">
+              <option value="0">0 – Standard</option>
+              <option value="1">1 – Hardware custom</option>
+              <option value="2">2 – Firmware / Config custom</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- STROM + SPANNUNG -->
+        <div class="grp">
+          <div class="grp-title">Laststrom &amp; Netzspannung</div>
+
+          <div class="row">
+            <span class="lbl">Laststrom</span>
+            <select id="strom" onchange="onStromChange()">
+              <!-- wird per onTypChange() dynamisch befüllt -->
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Netzspannung</span>
+            <select id="netz" onchange="calc()">
+              <option value="1">115 Vac (100–120V)</option>
+              <option value="2">230 Vac (200–240V)</option>
+              <option value="3">400 Vac (380–415V)</option>
+              <option value="4">480 Vac</option>
+              <option value="5" selected>600 Vac</option>
+              <option value="6">690 Vac</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Zertifizierung</span>
+            <select id="cert" onchange="calc()">
+              <option value="1">000 – CE EMC</option>
+              <option value="2">061 – cUL us® + CE EMC</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- KOMMUNIKATION -->
+        <div class="grp">
+          <div class="grp-title">Kommunikation &amp; Analogausgang</div>
+
+          <div class="row">
+            <span class="lbl">Schnittstelle</span>
+            <select id="schn" onchange="calc()">
+              <option value="1">0 – ohne</option>
+              <option value="2">54 – Modbus RTU</option>
+              <option value="3">64 – Profibus DP</option>
+              <option value="4">63 – Profinet IO</option>
+              <option value="5">85 – Modbus TCP</option>
+              <option value="6">86 – Ethernet IP</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Analogausgang</span>
+            <select id="analog" onchange="calc()">
+              <option value="1">000 – ohne</option>
+              <option value="2">005 – 4..20 mA</option>
+              <option value="3">040 – 0..10 V</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Lüfterspannung</span>
+            <select id="luefter" onchange="calc()">
+              <option value="1">1 – 115 Vac</option>
+              <option value="2" selected>2 – 230 Vac (Standard)</option>
+              <option value="3">3 – 24 Vdc</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- FUNKTIONSERWEITERUNGEN -->
+        <div class="grp">
+          <div class="grp-title">Funktionserweiterungen</div>
+          <div class="cb-grid">
+            <label class="cb-item"><input type="checkbox" id="fx_strom"   onchange="calc()"> Strombegrenzung</label>
+            <label class="cb-item"><input type="checkbox" id="fx_teilllast" onchange="calc()"> Teillastbruch-Überwachung</label>
+            <label class="cb-item" style="opacity:0.35;cursor:not-allowed;"><input type="checkbox" id="fx_bt" disabled> Bluetooth-Konfiguration</label>
+            <label class="cb-item"><input type="checkbox" id="fx_log"     onchange="calc()"> Datenlogging</label>
+            <label class="cb-item"><input type="checkbox" id="fx_energy"  onchange="calc()"> Energiezähler</label>
+          </div>
+        </div>
+
+        <!-- CDA TYPENCODE DETAILS -->
+        <div class="grp">
+          <div class="grp-title">Typencode-Details (kein Preiseinfluss)</div>
+
+          <div class="row">
+            <span class="lbl">Sollwert / Eingang</span>
+            <select id="sollwert" disabled>
+              <option value="S">S – SSR</option>
+              <option value="B">B – 0–20 mA</option>
+              <option value="A" selected>A – 4–20 mA</option>
+              <option value="V">V – 0–10 V</option>
+              <option value="K">K – 10 kΩ Poti</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Betriebsart / Firing</span>
+            <select id="firing" disabled>
+              <option value="C">C – Single Cycle, kein SS</option>
+              <option value="S">S – Single Cycle, linearer SS</option>
+              <option value="H">H – Half Cycle, kein SS</option>
+              <option value="L">L – Half Cycle, linearer SS</option>
+              <option value="I">I – Half Cycle, SS IR-Lampen</option>
+              <option value="B" selected>B – Burst Firing, kein SS</option>
+              <option value="J">J – Burst Firing, linearer SS</option>
+              <option value="P">P – Phasenanschnitt, kein SS</option>
+              <option value="E">E – Phasenanschnitt, linearer SS</option>
+              <option value="Z">Z – Zero Crossing, kein SS</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Regelung / Control</span>
+            <select id="ctrl" disabled>
+              <option value="O">O – Open Loop</option>
+              <option value="U">U – Spannungsregelung (V)</option>
+              <option value="Q" selected>Q – Spannungsquadrat (V²)</option>
+              <option value="I">I – Stromregelung (A)</option>
+              <option value="A">A – Stromquadrat (A²)</option>
+              <option value="W">W – Leistungsregelung (V×I)</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Lastart</span>
+            <select id="lastart" disabled>
+              <option value="0">0 – Normal-Widerstand</option>
+              <option value="1" selected>1 – IR Kurzwelle (IRSW)</option>
+              <option value="2">2 – MoSi2 Heizstäbe</option>
+              <option value="3">3 – SiC Heizstäbe</option>
+              <option value="4">4 – Trafo + Normal-R</option>
+            </select>
+          </div>
+        </div>
+
+      </div><!-- /card-body -->
+    </div><!-- /card -->
+  </div>
+
+  <!-- ═══ RECHTE SPALTE: ERGEBNIS ═════════════════════════════════════════ -->
+  <div>
+    <div class="card">
+      <div class="card-hdr">Ergebnis</div>
+      <div class="card-body">
+
+        <!-- Typencodes -->
+        <div class="res-sec">
+          <div class="res-title">Typencodes</div>
+
+          <div class="code-box">
+            <div class="code-lbl">JUMO Typencode</div>
+            <button class="copy-btn" onclick="copyEl('jumo-code')">Kopieren</button>
+            <div class="code-val" id="jumo-code">–</div>
+          </div>
+
+          <div class="code-box intern-only">
+            <div class="code-lbl">CD Automation Typencode</div>
+            <button class="copy-btn" onclick="copyEl('cda-code')">Kopieren</button>
+            <div class="code-val" id="cda-code">–</div>
+          </div>
+        </div>
+
+        <!-- Fehler / Warnungen -->
+        <div id="msgs"></div>
+
+        <!-- Preiskalkulation -->
+        <div class="res-sec">
+          <div class="res-title">Preiskalkulation</div>
+          <table class="ptable">
+            <thead>
+              <tr>
+                <th style="width:30%">Position</th>
+                <th>Beschreibung</th>
+                <th style="width:110px">Preis VK</th>
+              </tr>
+            </thead>
+            <tbody id="ptbody">
+              <tr><td colspan="3" style="text-align:center;color:#aaa;padding:18px">–</td></tr>
+            </tbody>
+          </table>
+          <p class="note">* Alle Preise zzgl. MwSt. &nbsp;|&nbsp; Preisstand: <span id="price-date">–</span></p>
+        </div>
+
+        <!-- Angebotstext -->
+        <div class="res-sec" id="offer-sec" style="display:none">
+          <div class="res-title">Angebotstext</div>
+          <div class="code-box">
+            <button class="copy-btn" onclick="copyEl('offer-text')">Kopieren</button>
+            <div class="code-val" id="offer-text" style="font-family:Arial;font-size:12px;font-weight:normal;letter-spacing:0;line-height:1.5">–</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════
+// MAPPING-TABELLEN  (aus 709081 Berechnung-Sheet abgeleitet)
+// ══════════════════════════════════════════════════════════════════════════
+
+const TYP = {
+  1: {
+    jumo: '709081', cda: 'R C 1', beschr: 'Einphasig',
+    stroeme: [120, 150, 180, 210, 300, 400, 500, 600, 700, 800],
+    defaultStrom: 600,
+    only690: new Set([120, 150, 180, 210]),
+    no690:   new Set([300]),
+    // VK: preise_VK_HL301.js  setzt window.PREISE_VK_HL301
+    // EK: preise_EK_HL301.js  setzt window.PREISE_EK_HL301
+    preisObjVK: () => window.PREISE_VK_HL301,
+    preisObjEK: () => window.PREISE_EK_HL301,
+  },
+  2: {
+    jumo: '709082', cda: 'R C 2', beschr: 'Zweiphasig (Sparschaltung)',
+    stroeme: [120, 150, 180, 210, 300, 400, 450, 500, 600, 700, 800],
+    defaultStrom: 600,
+    only690: new Set([120, 150, 180, 210]),
+    no690:   new Set([300]),
+    preisObjVK: () => window.PREISE_VK_HL302,
+    preisObjEK: () => window.PREISE_EK_HL302,
+  },
+  3: {
+    jumo: '709083', cda: 'R C 3', beschr: 'Dreiphasig',
+    stroeme: [120, 150, 180, 210, 300, 400, 450, 500, 600, 700, 800],
+    defaultStrom: 600,
+    only690: new Set([120, 150, 180, 210]),
+    no690:   new Set([300]),
+    preisObjVK: () => window.PREISE_VK_HL303,
+    preisObjEK: () => window.PREISE_EK_HL303,
+  },
+};
+
+// ── PLATZHALTER – NUR wenn keine echte VK-Datei geladen wurde ────────────
+// (wird durch preise_VK_HL302.js ersetzt sobald verfügbar)
+if (!window.PREISE_VK_HL302) {
+  window.PREISE_VK_HL302 = { PLACEHOLDER: true, gueltig_ab: '—', waehrung: 'EUR', basispreise: {}, optionen: {}, luefter: {}, kommunikation: {} };
+}
+
+// Netzspannung: index (1-6) → { volt, maxV, auxV, priceKey }
+// maxV/auxV = CDA-Codes für Max/Aux Voltage Position im Typencode
+const NETZ = {
+  1: { volt: 115,  maxV: '4', auxV: '2', priceKey: '480',  label: '100/120 Vac' },
+  2: { volt: 230,  maxV: '4', auxV: '2', priceKey: '480',  label: '200–240 Vac' },
+  3: { volt: 400,  maxV: '4', auxV: '5', priceKey: '480',  label: '380–415 Vac' },
+  4: { volt: 480,  maxV: '4', auxV: '5', priceKey: '480',  label: '480 Vac' },
+  5: { volt: 600,  maxV: '6', auxV: '6', priceKey: '600',  label: '600 Vac' },
+  6: { volt: 690,  maxV: '7', auxV: '7', priceKey: '690',  label: '690 Vac' },
+};
+
+const ANALOG = {
+  1: { jumo: '000', label: 'ohne Analogausgang' },
+  2: { jumo: '005', label: 'Analogausgang 4..20 mA' },
+  3: { jumo: '040', label: 'Analogausgang 0..10 V' },
+};
+
+const SCHN = {
+  1: { jumo: '0',  label: 'ohne Schnittstelle' },
+  2: { jumo: '54', label: 'Modbus RTU' },
+  3: { jumo: '64', label: 'Profibus DP' },
+  4: { jumo: '63', label: 'Profinet IO' },
+  5: { jumo: '85', label: 'Modbus TCP' },
+  6: { jumo: '86', label: 'Ethernet IP + Modbus RTU' },
+};
+
+const LUEFTER = {
+  1: { code: '1', label: 'Lüfter 115 Vac' },
+  2: { code: '2', label: 'Lüfter 230 Vac (Standard)' },
+  3: { code: '3', label: 'Lüfter 24 Vdc' },
+};
+
+const CERT = {
+  1: { jumo: '000', cdaCode: '0', label: 'CE EMC',         isUL: false },
+  2: { jumo: '061', cdaCode: 'L', label: 'cUL us® + CE',  isUL: true  },
+};
+
+// OPTION_CODES: Zeile aus Berechnung Spalte R (0-indexiert: Index 0 = '0')
+// Wird für BEIDE Lookups verwendet:
+//   Funktionserweiterungen: Index = j7Value (0-31)
+//   COM/Analog:             Index = q5      (0-17)
+const OPT = ['0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V'];
+
+// Strom-Einschränkungen sind jetzt pro TYP definiert (siehe TYP-Objekt oben)
+
+// ══════════════════════════════════════════════════════════════════════════
+// STROM-DROPDOWN neu aufbauen wenn Produktgruppe wechselt
+// ══════════════════════════════════════════════════════════════════════════
+function onTypChange() {
+  const typIdx = getInt('typ');
+  const typ    = TYP[typIdx];
+  const sel    = $('strom');
+  const curVal = parseInt(sel.value);
+
+  // Dropdown neu befüllen
+  sel.innerHTML = typ.stroeme
+    .map(a => `<option value="${a}">${a} A</option>`)
+    .join('');
+
+  // Vorherigen Wert beibehalten wenn vorhanden, sonst Default
+  if (typ.stroeme.includes(curVal)) {
+    sel.value = String(curVal);
+  } else {
+    sel.value = String(typ.defaultStrom);
+  }
+
+  onStromChange();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// NETZSPANNUNG-DROPDOWN anpassen je nach Strom (produktspezifische Regeln)
+// ══════════════════════════════════════════════════════════════════════════
+function onStromChange() {
+  const typIdx = getInt('typ');
+  const typ    = TYP[typIdx];
+  const strom  = getInt('strom');
+  const sel    = $('netz');
+  const cur    = getInt('netz');
+
+  Array.from(sel.options).forEach(opt => {
+    const v = parseInt(opt.value);
+    if (typ.only690.has(strom)) {
+      opt.disabled = (v !== 6);
+    } else if (typ.no690.has(strom)) {
+      opt.disabled = (v === 6);
+    } else {
+      opt.disabled = false;
+    }
+  });
+
+  // Auto-Korrektur falls aktuelle Auswahl jetzt deaktiviert
+  if (typ.only690.has(strom) && cur !== 6) sel.value = '6';
+  if (typ.no690.has(strom)   && cur === 6) sel.value = '5';
+
+  calc();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// HILFSFUNKTIONEN
+// ══════════════════════════════════════════════════════════════════════════
+
+const $ = id => document.getElementById(id);
+const fmtEur = v => (v == null || isNaN(v))
+  ? '–'
+  : v.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
+
+function copyEl(id) {
+  navigator.clipboard.writeText($(id).textContent).catch(() => {});
+}
+
+function getInt(id) { return parseInt($(id).value); }
+function getVal(id) { return $(id).value; }
+function chk(id)    { return $(id).checked; }
+
+// ══════════════════════════════════════════════════════════════════════════
+// HAUPTBERECHNUNG
+// ══════════════════════════════════════════════════════════════════════════
+function calc() {
+  const typIdx = getInt('typ');
+  const typ    = TYP[typIdx];
+  const P      = typ.preisObjVK();   // VK-Preise für Anzeige
+
+  // ── Eingaben ──────────────────────────────────────────────────────────
+  const konfig    = getInt('konfig');
+  const strom     = getInt('strom');
+  const netzIdx   = getInt('netz');
+  const analogIdx = getInt('analog');
+  const schnIdx   = getInt('schn');
+  const luefterIdx= getInt('luefter');
+  const certIdx   = getInt('cert');
+
+  const netz   = NETZ[netzIdx];
+  const analog = ANALOG[analogIdx];
+  const schn   = SCHN[schnIdx];
+  const lueft  = LUEFTER[luefterIdx];
+  const cert   = CERT[certIdx];
+
+  // ── J7: Funktionserweiterungen 5-Bit-Kodierung ────────────────────────
+  // Formel: (H5-1)*16 + (I5-1)*8 + (J5-1)*4 + (K5-1)*2 + (L5-1)
+  // In JS: direkte Checkbox-Auswertung (1=an, 0=aus)
+  const fx = [chk('fx_strom'),chk('fx_teilllast'),chk('fx_bt'),chk('fx_log'),chk('fx_energy')];
+  const j7Val  = (fx[0]?16:0)+(fx[1]?8:0)+(fx[2]?4:0)+(fx[3]?2:0)+(fx[4]?1:0);
+  const j7Code = String(j7Val).padStart(2,'0');   // z.B. "00", "03", "31"
+
+  // ── Q5: Schnittstelle + Analogausgang kombinierter Index ──────────────
+  // Formel: (G5-1)*3 + (F5-1)  →  Index 0-17
+  const q5 = (schnIdx - 1) * 3 + (analogIdx - 1);
+
+  // ── Option-Codes via OPT-Array ─────────────────────────────────────────
+  const fxOptCode  = OPT[j7Val];   // Funktionserweiterungen-Code (0-V, max Index 31)
+  const comOptCode = OPT[q5];      // COM/Analog-Code (0-H, max Index 17)
+
+  // ── JUMO Typencode ─────────────────────────────────────────────────────
+  // Format: 709081/0-600-600-000-00-00-2/000
+  const g7 = schn.jumo.padStart(2,'0');
+  const jumoCode = `${typ.jumo}/${konfig}-${strom}-${netz.volt}-${analog.jumo}-${g7}-${j7Code}-${lueft.code}/${cert.jumo}`;
+
+  // ── CDA Typencode ──────────────────────────────────────────────────────
+  // Format: R C 1-600-6-6-A-B-Q-0-2-0-1-0
+  const cdaStrom = String(strom).padStart(3,'0');
+  const cdaCode = `${typ.cda}-${cdaStrom}-${netz.maxV}-${netz.auxV}-${getVal('sollwert')}-${getVal('firing')}-${getVal('ctrl')}-${fxOptCode}-${luefterIdx}-${cert.cdaCode}-${getVal('lastart')}-${comOptCode}`;
+
+  $('jumo-code').textContent = jumoCode;
+  $('cda-code').textContent  = cdaCode;
+
+  // ── Validierung ────────────────────────────────────────────────────────
+  const msgs = [];
+  if (P?.PLACEHOLDER) {
+    msgs.push({ cls:'warn', txt:`Preise für ${typ.jumo} noch nicht hinterlegt – Typencode ist korrekt, Preisberechnung nicht möglich.` });
+  }
+  if (cert.isUL && netz.priceKey === '690') {
+    msgs.push({ cls:'err', txt:'690V + cUL ist nicht verfügbar – bitte Spannung oder Zertifizierung ändern.' });
+  }
+  // HL302: Optionscodes G–V nicht lieferbar
+  if (P?.optionen?.[fxOptCode] === null) {
+    msgs.push({ cls:'err', txt:`Funktionserweiterungs-Kombination (Code ${fxOptCode}) ist bei ${typ.jumo} nicht verfügbar. Bitte Auswahl reduzieren.` });
+  }
+
+  $('msgs').innerHTML = msgs.map(m =>
+    `<div class="info-box ${m.cls}">⚠ ${m.txt}</div>`
+  ).join('');
+
+  if (msgs.some(m => m.cls === 'err') || !P || P.PLACEHOLDER) {
+    $('ptbody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:#aaa;padding:18px">Keine Preisberechnung möglich</td></tr>';
+    $('offer-sec').style.display = 'none';
+    return;
+  }
+
+  // ── Preisberechnung ────────────────────────────────────────────────────
+  const stromKey = String(strom).padStart(3,'0');
+  const priceCol = cert.isUL ? `${netz.priceKey}_ul` : netz.priceKey;
+  const basis    = P.basispreise[stromKey]?.[priceCol];
+
+  if (basis === null || basis === undefined) {
+    $('ptbody').innerHTML = `<tr><td colspan="3"><div class="info-box err">⚠ Kombination ${strom} A / ${netz.volt} V${cert.isUL?' cUL':''} nicht verfügbar.</div></td></tr>`;
+    $('offer-sec').style.display = 'none';
+    return;
+  }
+
+  const fxPreis    = P.optionen[fxOptCode]        ?? 0;
+  const luefterP   = P.luefter[lueft.code]         ?? 0;
+  const comPreis   = P.kommunikation[comOptCode]   ?? 0;
+  const total      = basis + fxPreis + luefterP + comPreis;
+
+  // Aktive Funktionserweiterungen als Text
+  const fxNames = ['Strombegrenzung','Teillastbruch-Überwachung','Bluetooth','Datenlogging','Energiezähler'];
+  const activeFx = fx.map((on,i) => on ? fxNames[i] : null).filter(Boolean);
+
+  // COM-Beschreibung
+  const comDescMap = {
+    '0':'–','1':'Analog 4–20mA','2':'Analog 0–10V',
+    '3':'Modbus RTU','4':'Modbus RTU + Analog 4–20mA','5':'Modbus RTU + Analog 0–10V',
+    '6':'Profibus DP','7':'Profibus DP + Analog 4–20mA','8':'Profibus DP + Analog 0–10V',
+    '9':'Profinet IO','A':'Profinet IO + Analog 4–20mA','B':'Profinet IO + Analog 0–10V',
+    'C':'Modbus TCP','D':'Modbus TCP + Analog 4–20mA','E':'Modbus TCP + Analog 0–10V',
+    'F':'Ethernet IP','G':'Ethernet IP + Analog 4–20mA','H':'Ethernet IP + Analog 0–10V',
+  };
+
+  const rows = [
+    { pos: 'Basistyp',                desc: `${typ.cda} / ${strom} A / ${netz.label}${cert.isUL?' / cUL':''}`,   preis: basis    },
+    { pos: 'Funktionserweiterungen',  desc: activeFx.length ? activeFx.join(', ') : '–',                         preis: fxPreis  },
+    { pos: 'Lüfterspannung',          desc: lueft.label,                                                          preis: luefterP },
+    { pos: 'Kommunikation / Analog',  desc: comDescMap[comOptCode] || comOptCode,                                  preis: comPreis },
+  ];
+
+  $('ptbody').innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.pos}</td>
+      <td>${r.desc}</td>
+      <td class="pr ${r.preis === 0 ? 'zero' : ''}">${fmtEur(r.preis)}</td>
+    </tr>`).join('') + `
+    <tr class="total">
+      <td colspan="2">Gesamtpreis VK &nbsp;(zzgl. MwSt.)</td>
+      <td class="pr">${fmtEur(total)}</td>
+    </tr>`;
+
+  // Angebotstext
+  const descComm  = comOptCode === '0' ? '' : ` mit ${comDescMap[comOptCode]}`;
+  const descFx    = activeFx.length ? ` inkl. ${activeFx.join(', ')}` : '';
+  const offerText = `${typ.jumo} / JUMO TYA HL Thyristor-Leistungssteller\n${typ.beschr} ${strom} A, ${netz.label}${cert.isUL?' (cUL us® + CE)':' (CE EMC)'}${descComm}${descFx}\nTypencode: ${jumoCode}`;
+
+  $('offer-text').textContent = offerText;
+  $('offer-sec').style.display = 'block';
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// ROLLEN-STEUERUNG
+// Mögliche Werte: 'tvk' | 'ek' | 'kd'
+// Später: wird per Passwort-Login aus auth.js gesetzt
+// ══════════════════════════════════════════════════════════════════════════
+const ROLLE = 'tvk'; // ← Platzhalter bis Login implementiert
+
+function applyRolle() {
+  document.body.classList.remove('rolle-tvk', 'rolle-ek', 'rolle-kd');
+  document.body.classList.add(`rolle-${ROLLE}`);
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// INITIALISIERUNG
+// ══════════════════════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  applyRolle();
+
+  const P  = window.PREISE_VK_HL301;
+  const el = $('price-badge');
+  if (P && !P.PLACEHOLDER) {
+    el.textContent = `✓ Preisstand: ${P.gueltig_ab}`;
+    el.classList.add('ok');
+    $('price-date').textContent = P.gueltig_ab;
+  }
+
+  onTypChange();  // Strom-Dropdown befüllen + erste Berechnung
+});
+</script>
+</body>
+</html>
