@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JUMO TYA BL30x Konfigurator – Intern (TVK/EK)</title>
+  <link rel="stylesheet" href="shared/konfigurator.css">
+  <!-- VK-Preisdateien (Verkaufspreise) -->
+  <script src="../preise/generiert/preise_VK_BL301.js"></script>
+  <script src="../preise/generiert/preise_VK_BL302.js"></script>
+  <script src="../preise/generiert/preise_VK_BL303.js"></script>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>JUMO TYA BL30x Konfigurator <span style="opacity:.6;font-weight:normal">(intern)</span></h1>
+    <div class="sub">JUMO TYA BL30x &nbsp;|&nbsp; 120–800 A</div>
+  </div>
+  <div id="price-badge">⚠ Preisdatei fehlt</div>
+</header>
+
+<main>
+
+  <!-- ═══ LINKE SPALTE: EINGABEN ══════════════════════════════════════════ -->
+  <div>
+    <div class="card">
+      <div class="card-hdr">Konfiguration</div>
+      <div class="card-body">
+
+        <!-- PRODUKT -->
+        <div class="grp">
+          <div class="grp-title">Produkt</div>
+
+          <div class="row">
+            <span class="lbl">JUMO Typ</span>
+            <select id="typ" onchange="onTypChange()">
+              <option value="1">709071 – TYA BL301</option>
+              <option value="2">709072 – TYA BL302</option>
+              <option value="3">709073 – TYA BL303</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Konfiguration</span>
+            <select id="konfig" onchange="calc()">
+              <option value="0">0 – Standard</option>
+              <option value="1">1 – Hardware custom</option>
+              <option value="2">2 – Firmware / Config custom</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- STROM + SPANNUNG -->
+        <div class="grp">
+          <div class="grp-title">Laststrom &amp; Netzspannung</div>
+
+          <div class="row">
+            <span class="lbl">Laststrom</span>
+            <select id="strom" onchange="onStromChange()">
+              <!-- wird per onTypChange() dynamisch befüllt -->
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Netzspannung</span>
+            <select id="netz" onchange="onNetzChange()">
+              <option value="1">115 Vac (100–120 V)</option>
+              <option value="2">230 Vac (200–240 V)</option>
+              <option value="3">400 Vac (380–415 V)</option>
+              <option value="4">480 Vac</option>
+              <option value="5" selected>600 Vac</option>
+              <option value="6">690 Vac</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Zertifizierung</span>
+            <select id="cert" onchange="calc()">
+              <option value="1">000 – CE EMC</option>
+              <option value="2">061 – cUL us® + CE EMC</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- EINGANGSSIGNAL -->
+        <div class="grp">
+          <div class="grp-title">Eingangssignal</div>
+
+          <div class="row">
+            <span class="lbl">Sollwert / Eingang</span>
+            <select id="eingang" onchange="calc()">
+              <option value="001">001 – Binärsignal (SSR)</option>
+              <option value="002">002 – 0...10 V</option>
+              <option value="003" selected>003 – 4...20 mA</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- FUNKTIONSERWEITERUNG + LÜFTER -->
+        <div class="grp">
+          <div class="grp-title">Funktionserweiterung &amp; Lüfter</div>
+
+          <div class="row">
+            <span class="lbl">Funktionserweiterung</span>
+            <select id="fkt" onchange="calc()">
+              <option value="00">00 – Keine</option>
+              <option value="08">08 – Teillastbruchüberwachung</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Lüfterspannung</span>
+            <select id="luefter" onchange="calc()">
+              <option value="1">1 – 115 Vac</option>
+              <option value="2" selected>2 – 230 Vac (Standard)</option>
+              <option value="3">3 – 24 Vdc</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- TYPENCODE DETAILS -->
+        <div class="grp">
+          <div class="grp-title">Typencode-Details (kein Preiseinfluss)</div>
+
+          <div class="row">
+            <span class="lbl">Betriebsart / Firing</span>
+            <select id="firing" disabled>
+              <option value="6" selected>6 – Burst Firing (Standard)</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Regelung / Control</span>
+            <select id="ctrl" disabled>
+              <option value="0" selected>0 – Open Loop (Standard)</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <span class="lbl">Lastart</span>
+            <select id="lastart" disabled>
+              <option value="1" selected>1 – IR Kurzwelle (Standard)</option>
+            </select>
+          </div>
+        </div>
+
+      </div><!-- /card-body -->
+    </div><!-- /card -->
+  </div>
+
+  <!-- ═══ RECHTE SPALTE: ERGEBNIS ═════════════════════════════════════════ -->
+  <div>
+    <div class="card">
+      <div class="card-hdr">Ergebnis</div>
+      <div class="card-body">
+
+        <!-- Typencodes -->
+        <div class="res-sec">
+          <div class="res-title">Typencodes</div>
+
+          <div class="code-box">
+            <div class="code-lbl">JUMO Typencode</div>
+            <button class="copy-btn" onclick="copyEl('jumo-code')">Kopieren</button>
+            <div class="code-val" id="jumo-code">–</div>
+          </div>
+
+          <div class="code-box intern-only">
+            <div class="code-lbl">Interner Typencode</div>
+            <button class="copy-btn" onclick="copyEl('intern-code')">Kopieren</button>
+            <div class="code-val" id="intern-code">–</div>
+          </div>
+        </div>
+
+        <!-- Fehler / Warnungen -->
+        <div id="msgs"></div>
+        <div id="ek-status"></div>
+
+        <!-- Preiskalkulation -->
+        <div class="res-sec">
+          <div class="res-title">Preiskalkulation</div>
+          <table class="ptable">
+            <thead>
+              <tr>
+                <th style="width:30%">Position</th>
+                <th>Beschreibung</th>
+                <th style="width:110px">Preis VK</th>
+              </tr>
+            </thead>
+            <tbody id="ptbody">
+              <tr><td colspan="3" style="text-align:center;color:#aaa;padding:18px">–</td></tr>
+            </tbody>
+          </table>
+          <p class="note">* Alle Preise zzgl. MwSt. &nbsp;|&nbsp; Preisstand: <span id="price-date">–</span></p>
+        </div>
+
+        <!-- Angebotstext -->
+        <div class="res-sec" id="offer-sec" style="display:none">
+          <div class="res-title">Angebotstext</div>
+          <div class="code-box">
+            <button class="copy-btn" onclick="copyEl('offer-text')">Kopieren</button>
+            <div class="code-val" id="offer-text" style="font-family:Arial;font-size:12px;font-weight:normal;letter-spacing:0;line-height:1.5">–</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>const ROLLE = 'tvk'; // 'tvk' | 'ek' – Feldsichtbarkeit für beide identisch (Lastenheft Kap. 4)</script>
+<script src="shared/logic_BL30x.js"></script>
+
+<!-- EK-Preise NUR in dieser Datei: fetch() von SharePoint, kein <script src> -->
+<script src="shared/ek-sharepoint-loader.js"></script>
+<script>
+  ladeEkPreise(['BL301', 'BL302', 'BL303']);
+
+  document.addEventListener('ek-preise-fehler', () => {
+    const el = document.getElementById('ek-status');
+    if (el) {
+      el.innerHTML = '<div class="info-box warn">⚠ EK-Preise von SharePoint nicht abrufbar – bitte JUMO-Anmeldung/Zugriffsrecht prüfen. VK-Preise bleiben berechenbar.</div>';
+    }
+  });
+</script>
+</body>
+</html>
