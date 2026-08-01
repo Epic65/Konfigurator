@@ -2,7 +2,7 @@
 // 709083 – VK Preisdatei  |  preise_VK_HL303.js
 // ══════════════════════════════════════════════════════════════════════
 //
-//  Generiert am: 22.5.2026 durch Preisdatei Generator
+//  Generiert am: 1.8.2026 durch Preisdatei Generator
 //
 //  HINWEIS ZUR JAHRESAKTUALISIERUNG:
 //  1. Neue EK-Preisdatei erhalten
@@ -14,7 +14,7 @@
 
 window.PREISE_VK_HL303 = {
 
-  gueltig_ab:   "2026-05-22",
+  gueltig_ab:   "2026-08-01",
   waehrung:     "EUR",
   jumo_nr:      "709083",
 
