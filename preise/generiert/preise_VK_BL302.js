@@ -5,7 +5,7 @@
 //  Generiert am: 20.6.2026 durch Preisdatei Generator (BL-Serie)
 //
 //  HINWEIS ZUR JAHRESAKTUALISIERUNG:
-//  1. Neue EK-Preisdatei von CD Automation erhalten
+//  1. Neue EK-Preisdatei erhalten
 //  2. Excel-Query-Datei aktualisieren (4 Sheets: C1_Basispreise, Eingangssignal, Funktionserweiterung, Luefter)
 //  3. Datei im BL-Generator laden, Marge prüfen, neu generieren
 //  4. Heruntergeladene Datei in Konfigurator-Ordner kopieren (gleicher Name)

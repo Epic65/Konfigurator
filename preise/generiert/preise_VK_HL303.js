@@ -5,7 +5,7 @@
 //  Generiert am: 22.5.2026 durch Preisdatei Generator
 //
 //  HINWEIS ZUR JAHRESAKTUALISIERUNG:
-//  1. Neue EK-Preisdatei von CD Automation erhalten
+//  1. Neue EK-Preisdatei erhalten
 //  2. Datei im Generator laden, Marge prüfen, neu generieren
 //  3. Heruntergeladene Datei auf SharePoint hochladen (gleicher Name)
 //  4. Konfigurator im Browser neu laden → fertig
